@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "audio-ears",
+  "display_name": "Audio Ears",
+  "version": "1.0.0",
+  "description": "Lets Claude hear audio files instead of reading transcripts",
+  "long_description": "Give Claude the path of an audio file and ask anything about it: tone, emotion, pronunciation, music, background sounds or what is said. The original sound is sent to Google's Gemini API, which hears it directly, using your own API key.",
+  "author": { "name": "selimL" },
+  "repository": { "type": "git", "url": "https://github.com/selimL/fun" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}",
+        "AUDIO_EARS_MODEL": "${user_config.model}"
+      }
+    }
+  },
+  "tools": [{ "name": "listen_to_audio", "description": "Hear audio files and answer a question about them" }],
+  "user_config": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "Create one at https://aistudio.google.com/apikey",
+      "sensitive": true,
+      "required": true
+    },
+    "model": {
+      "type": "string",
+      "title": "Gemini model",
+      "description": "The model that does the listening",
+      "default": "gemini-flash-latest",
+      "required": false
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20" } }
+}

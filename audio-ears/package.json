@@ -1,0 +1,12 @@
+{
+  "name": "audio-ears",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets Claude hear audio files instead of reading transcripts",
+  "main": "server/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "build": "npx -y @anthropic-ai/mcpb@2 pack . audio-ears.mcpb"
+  }
+}

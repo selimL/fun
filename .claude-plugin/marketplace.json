@@ -1,0 +1,12 @@
+{
+  "name": "selim-fun",
+  "description": "Add-ons for Claude",
+  "owner": { "name": "selimL" },
+  "plugins": [
+    {
+      "name": "audio-ears",
+      "source": "./audio-ears",
+      "description": "Lets Claude hear audio files instead of reading transcripts"
+    }
+  ]
+}
