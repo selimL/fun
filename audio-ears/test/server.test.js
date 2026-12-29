@@ -62,18 +62,20 @@ function client(t, env = {}) {
       waiting.set(++id, resolve);
       child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
     });
-  const listen = async (files, question = "What is this?") => {
-    const { result } = await request("tools/call", { name: "listen_to_audio", arguments: { files, question } });
+  const call = async (name, args) => {
+    const { result } = await request("tools/call", { name, arguments: args });
     return { text: result.content[0].text, isError: !!result.isError };
   };
-  return { request, listen };
+  const listen = (files, question = "What is this?") => call("listen_to_audio", { files, question });
+  const watch = (video, more) => call("watch_video", { video, question: "What happens?", ...more });
+  return { request, listen, watch };
 }
 
 test("speaks MCP", async (t) => {
   const c = client(t);
   const init = await c.request("initialize", { protocolVersion: "2025-06-18" });
   assert.equal(init.result.protocolVersion, "2025-06-18");
-  assert.equal((await c.request("tools/list")).result.tools[0].name, "listen_to_audio");
+  assert.deepEqual((await c.request("tools/list")).result.tools.map((t) => t.name), ["listen_to_audio", "watch_video"]);
   assert.equal((await c.request("nope")).error.code, -32601);
   assert.equal((await c.request("tools/call", { name: "nope" })).error.code, -32602);
 });
@@ -119,7 +121,7 @@ test("retries when Gemini is busy", async (t) => {
 test("explains problems without leaking the key", async (t) => {
   const c = client(t);
   assert.match((await c.listen([path.join(dir, "gone.mp3")])).text, /no file at/);
-  assert.match((await c.listen([audio("secrets.txt")])).text, /not a supported audio file/);
+  assert.match((await c.listen([audio("secrets.txt")])).text, /not a supported file/);
   assert.match((await c.listen([audio("empty.mp3", "")])).text, /empty/);
   assert.match((await c.listen([])).text, /1 to 10/);
   assert.equal(requests.length, 0);
@@ -134,4 +136,50 @@ test("explains problems without leaking the key", async (t) => {
 test("reports blocked answers", async (t) => {
   failures = [[200, { promptFeedback: { blockReason: "SAFETY" } }]];
   assert.match((await client(t).listen([audio("a.mp3")])).text, /SAFETY/);
+});
+
+const sentParts = () => JSON.parse(requests.at(-1).body).contents[0].parts;
+
+test("watches YouTube links in every common form", async (t) => {
+  const c = client(t);
+  for (const link of [
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&t=30s",
+    "https://youtu.be/dQw4w9WgXcQ?si=abc",
+    "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+    "youtube.com/live/dQw4w9WgXcQ",
+  ]) {
+    assert.equal((await c.watch(link)).isError, false, link);
+    assert.deepEqual(sentParts()[0], { fileData: { fileUri: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } });
+  }
+});
+
+test("watches only the part that was asked for", async (t) => {
+  await client(t).watch("https://youtu.be/dQw4w9WgXcQ", { start: "03:20", end: "1:03:20" });
+  const parts = sentParts();
+  assert.deepEqual(parts[0].videoMetadata, { startOffset: "200s", endOffset: "3800s" });
+  assert.match(parts[1].text, /from 03:20 to 1:03:20/);
+  assert.equal(parts[2].text, "What happens?");
+});
+
+test("sends video files, uploading big ones", async (t) => {
+  const c = client(t);
+  await c.watch(audio("clip.mov", "frames"), { start: "0:00" });
+  assert.equal(sentParts()[0].inlineData.mimeType, "video/quicktime");
+  assert.deepEqual(sentParts()[0].videoMetadata, { startOffset: "0s" });
+  await c.watch(audio("film.webm", Buffer.alloc(15 * 1024 * 1024)));
+  assert.deepEqual(sentParts()[0].fileData, { mimeType: "video/webm", fileUri: "https://files/abc" });
+});
+
+test("explains video problems", async (t) => {
+  const c = client(t);
+  const link = "https://youtu.be/dQw4w9WgXcQ";
+  assert.match((await c.watch("https://vimeo.com/123")).text, /Only links to single YouTube videos/);
+  assert.match((await c.watch("https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ")).text, /Only links/);
+  assert.match((await c.watch("https://www.youtube.com/playlist?list=PL123")).text, /Only links/);
+  assert.match((await c.watch(link, { start: "soon" })).text, /must be a time/);
+  assert.match((await c.watch(link, { start: "2:00", end: "1:00" })).text, /later than/);
+  assert.match((await c.watch(audio("song.mp3"))).text, /not a supported file/);
+  assert.equal(requests.length, 0);
+  failures = [[403, { error: { message: "The caller does not have permission" } }]];
+  assert.match((await c.watch(link)).text, /only watch public YouTube videos/);
 });

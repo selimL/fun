@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "audio-ears",
   "display_name": "Audio Ears",
-  "version": "1.0.0",
-  "description": "Lets Claude hear audio files instead of reading transcripts",
-  "long_description": "Give Claude the path of an audio file and ask anything about it: tone, emotion, pronunciation, music, background sounds or what is said. The original sound is sent to Google's Gemini API, which hears it directly, using your own API key.",
+  "version": "1.1.0",
+  "description": "Lets Claude hear audio and watch videos, including YouTube, instead of reading transcripts",
+  "long_description": "Give Claude the path of an audio or video file, or a YouTube link, and ask anything about what is heard or shown. The original recording is sent to Google's Gemini API, which hears and sees it directly, using your own API key.",
   "author": { "name": "selimL" },
   "repository": { "type": "git", "url": "https://github.com/selimL/fun" },
   "server": {
@@ -19,7 +19,10 @@
       }
     }
   },
-  "tools": [{ "name": "listen_to_audio", "description": "Hear audio files and answer a question about them" }],
+  "tools": [
+    { "name": "listen_to_audio", "description": "Hear audio files and answer a question about them" },
+    { "name": "watch_video", "description": "Watch a video file or YouTube link and answer a question about it" }
+  ],
   "user_config": {
     "gemini_api_key": {
       "type": "string",
@@ -31,7 +34,7 @@
     "model": {
       "type": "string",
       "title": "Gemini model",
-      "description": "The model that does the listening",
+      "description": "The model that does the listening and watching",
       "default": "gemini-flash-latest",
       "required": false
     }

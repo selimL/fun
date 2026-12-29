@@ -6,7 +6,7 @@
     {
       "name": "audio-ears",
       "source": "./audio-ears",
-      "description": "Lets Claude hear audio files instead of reading transcripts"
+      "description": "Lets Claude hear audio and watch videos, including YouTube, instead of reading transcripts"
     }
   ]
 }
