@@ -1,0 +1,33 @@
+{
+  "name": "audio-ears",
+  "displayName": "Audio Ears",
+  "version": "1.1.0",
+  "description": "Lets Claude hear audio and watch videos, including YouTube, instead of reading transcripts",
+  "author": { "name": "selimL" },
+  "repository": "https://github.com/selimL/fun",
+  "mcpServers": {
+    "audio-ears": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/index.js"],
+      "env": {
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}",
+        "AUDIO_EARS_MODEL": "${user_config.model}"
+      }
+    }
+  },
+  "userConfig": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "Create one at https://aistudio.google.com/apikey",
+      "sensitive": true,
+      "required": true
+    },
+    "model": {
+      "type": "string",
+      "title": "Gemini model",
+      "description": "The model that does the listening and watching",
+      "default": "gemini-flash-latest"
+    }
+  }
+}
